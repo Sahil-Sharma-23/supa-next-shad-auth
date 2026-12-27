@@ -1,9 +1,5 @@
 # Next.js + Supabase Auth starter template with shadcn-UI and Tailwind CSS
 
-## ⚡Demo:
-
-[View Vercel Demo](https://supa-next-shad-auth.vercel.app/)
-
 `NOTE: Every resource used in this project are free to use for a certain threshold.`
 
 ## Things to keep in mind while testing 🤯.
