@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { forgotPasswordAction } from "@/server/actions/auth";
 import { forgotPasswordFormSchema, ForgotPasswordFormType } from "@/lib/schema";
-import { useRouter } from "next13-progressbar";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -37,7 +36,6 @@ export default function ForgotPasswordForm() {
     setIsFormLoading(true); // Set form state to loading
     const forgotPasswordResponse: ServerActionReponse =
       await forgotPasswordAction(values);
-    console.log("Forgot password response: ", forgotPasswordResponse); // DEBUG
     if (forgotPasswordResponse.statusCode === 200) {
       setIsEmailSent(true);
     } else {
@@ -59,10 +57,10 @@ export default function ForgotPasswordForm() {
             className="h-20 w-20"
           />
 
-          <p className="text-2xl font-bold">📧 Check you Mailbox 📧</p>
+          <p className="text-2xl font-bold">📧 Check your Mailbox 📧</p>
 
           <p className="text-lg text-center text-muted-foreground">
-            An email with the link to reset your password has be sent!
+            An email with the link to reset your password has been sent!
           </p>
           <Link href={"/"}>
             <Button>Go Back Home</Button>

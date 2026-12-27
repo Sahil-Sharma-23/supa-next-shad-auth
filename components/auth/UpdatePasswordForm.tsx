@@ -37,7 +37,6 @@ export default function UpdatePasswordForm() {
     const updatePasswordResponse: ServerActionReponse = await updatePassword(
       values
     );
-    console.log("Sign up response: ", updatePasswordResponse); // DEBUG
     if (updatePasswordResponse.statusCode === 200) {
       router.replace("/");
     } else {
@@ -61,7 +60,11 @@ export default function UpdatePasswordForm() {
                 <FormItem>
                   <FormLabel>Confirm Password</FormLabel>
                   <FormControl>
-                    <Input placeholder="Confirm Password" {...field} />
+                    <Input
+                      placeholder="Confirm Password"
+                      type="password"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

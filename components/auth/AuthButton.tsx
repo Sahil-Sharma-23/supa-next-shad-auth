@@ -4,7 +4,7 @@ import { Button } from "../ui/button";
 import { logoutAction } from "@/server/actions/auth";
 
 export default async function AuthButton() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

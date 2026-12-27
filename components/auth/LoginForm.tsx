@@ -34,12 +34,11 @@ export default function LoginForm() {
 
   async function onSubmit(values: LoginFormType) {
     setIsFormLoading(true); // Set form state to loading
-    const signupResponse: ServerActionReponse = await loginAction(values);
-    console.log("Sign up response: ", signupResponse); // DEBUG
-    if (signupResponse.statusCode === 200) {
+    const loginResponse: ServerActionReponse = await loginAction(values);
+    if (loginResponse.statusCode === 200) {
       router.replace("/auth/protected");
     } else {
-      setMessage(signupResponse.message);
+      setMessage(loginResponse.message);
     }
     setIsFormLoading(false);
     form.reset();

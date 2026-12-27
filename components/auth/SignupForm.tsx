@@ -38,7 +38,6 @@ export default function SignupForm() {
   async function onSubmit(values: SignupFormType) {
     setIsFormLoading(true); // Set form state to loading
     const signupResponse: ServerActionReponse = await signUpAction(values);
-    console.log("Sign up response: ", signupResponse); // DEBUG
     if (signupResponse.statusCode === 200) {
       router.replace("/auth/registration-email-sent");
     } else {

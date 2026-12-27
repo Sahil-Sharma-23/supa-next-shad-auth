@@ -1,40 +1,55 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { checkIfPasswordsMatch } from "@/lib/helpers";
 import {
-  checkIfPasswordsMatch,
-  validateEmail,
-  validatePassword,
-} from "@/lib/helpers";
-import {
+  forgotPasswordFormSchema,
   ForgotPasswordFormType,
+  loginFormSchema,
   LoginFormType,
+  SignupFormSchema,
   SignupFormType,
+  updatePasswordFormSchema,
   UpdatePasswordFormType,
 } from "@/lib/schema";
 import { ServerActionReponse } from "@/types";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+
+// Server actions can be called directly, so every action validates its input
+// again with the same schema the form uses.
+function invalidInput(message = "Invalid input."): ServerActionReponse {
+  return { statusCode: 401, status: "NOT OK", message };
+}
+
+function serverError(error: unknown): ServerActionReponse {
+  console.error("Unexpected error: ", error);
+  return {
+    statusCode: 500,
+    status: "NOT OK",
+    message: "Internal server error",
+  };
+}
+
+// Supabase needs an absolute URL for the links in its emails
+async function getConfirmUrl(): Promise<string> {
+  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  return `${origin}/auth/confirm`;
+}
 
 export async function loginAction(
   formData: LoginFormType
 ): Promise<ServerActionReponse> {
-  console.log("Into login action"); // DEBUG
-  // Validate data
-  if (!validateEmail(formData.email)) {
-    console.log("Invalid email"); // DEBUG
-    return {
-      statusCode: 401,
-      status: "NOT OK",
-      message: "Invalid email address.",
-    };
+  const parsed = loginFormSchema.safeParse(formData);
+  if (!parsed.success) {
+    return invalidInput(parsed.error.issues[0]?.message);
   }
 
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
 
-    const { error } = await supabase.auth.signInWithPassword(formData);
+    const { error } = await supabase.auth.signInWithPassword(parsed.data);
     if (error) {
-      console.log("Supabase login error: ", error); // DEBUG
       return {
         statusCode: 402,
         status: "NOT OK",
@@ -42,12 +57,7 @@ export async function loginAction(
       };
     }
   } catch (error) {
-    console.error("Unexpected error: ", error); // DEBUG
-    return {
-      statusCode: 500,
-      status: "NOT OK",
-      message: "Internal server error",
-    };
+    return serverError(error);
   }
   return {
     statusCode: 200,
@@ -57,7 +67,7 @@ export async function loginAction(
 }
 
 export async function logoutAction() {
-  const supabase = createClient();
+  const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
   if (!error) {
     redirect("/auth/login");
@@ -67,48 +77,27 @@ export async function logoutAction() {
 export async function signUpAction(
   formData: SignupFormType
 ): Promise<ServerActionReponse> {
-  console.log("Into sign up action"); // DEBUG
-
-  // Valdidate fields
-  if (!formData.firstName || !formData.lastName) {
-    console.log("firstName or lastName empty"); // DEBUG
-    return {
-      statusCode: 401,
-      status: "NOT OK",
-      message: "First name and last name can't be empty.",
-    };
+  const parsed = SignupFormSchema.safeParse(formData);
+  if (!parsed.success) {
+    return invalidInput(parsed.error.issues[0]?.message);
   }
-  if (!validateEmail || !validatePassword) {
-    console.log("Invalid email or password"); // DEBUG
-    return {
-      statusCode: 401,
-      status: "NOT OK",
-      message: "Invalid email or password",
-    };
-  }
-  if (!checkIfPasswordsMatch(formData.password, formData.confirmPassword)) {
-    console.log("Passwords do not match!"); // DEBUG
-    return {
-      statusCode: 401,
-      status: "NOT OK",
-      message: "Passwords do not match",
-    };
+  const { firstName, lastName, email, password, confirmPassword } = parsed.data;
+  if (!checkIfPasswordsMatch(password, confirmPassword)) {
+    return invalidInput("Passwords do not match.");
   }
 
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     const { error } = await supabase.auth.signUp({
-      email: formData.email,
-      password: formData.password,
+      email,
+      password,
       options: {
-        data: {
-          firstName: formData.firstName,
-          lastName: formData.lastName,
-        },
+        data: { firstName, lastName },
+        emailRedirectTo: await getConfirmUrl(),
       },
     });
     if (error) {
-      console.log("Supabase Error: ", error); // DEBUG
+      console.error("Supabase sign up error: ", error.message);
       return {
         statusCode: 402,
         status: "NOT OK",
@@ -116,12 +105,7 @@ export async function signUpAction(
       };
     }
   } catch (error) {
-    console.log("Catch block caught error: ", error); // DEBUG
-    return {
-      statusCode: 500,
-      status: "NOT OK",
-      message: "Internal server error",
-    };
+    return serverError(error);
   }
   return {
     statusCode: 200,
@@ -133,29 +117,28 @@ export async function signUpAction(
 export async function forgotPasswordAction(
   formData: ForgotPasswordFormType
 ): Promise<ServerActionReponse> {
-  console.log("Into reset password action"); // DEBUG
-  if (!validateEmail(formData.email)) {
-    console.log("Invalid email address"); // DEBUG
-    return {
-      statusCode: 401,
-      status: "NOT OK",
-      message: "Invalid email address.",
-    };
+  const parsed = forgotPasswordFormSchema.safeParse(formData);
+  if (!parsed.success) {
+    return invalidInput(parsed.error.issues[0]?.message);
   }
 
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
     // Send link to email through supabase to reset password
-    await supabase.auth.resetPasswordForEmail(formData.email, {
-      redirectTo: "/auth/update-password",
-    });
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      parsed.data.email,
+      { redirectTo: `${await getConfirmUrl()}?next=/auth/update-password` }
+    );
+    if (error) {
+      console.error("Supabase reset password error: ", error.message);
+      return {
+        statusCode: 402,
+        status: "NOT OK",
+        message: "Couldn't send the reset link. TRY AGAIN!",
+      };
+    }
   } catch (error) {
-    console.log("Error: ", error); // DEBUG
-    return {
-      statusCode: 500,
-      status: "NOT OK",
-      message: "Internal server error",
-    };
+    return serverError(error);
   }
   return {
     message: "",
@@ -167,47 +150,29 @@ export async function forgotPasswordAction(
 export async function updatePassword(
   formData: UpdatePasswordFormType
 ): Promise<ServerActionReponse> {
-  console.log("Into update password action"); // DEBUG
-  if (!checkIfPasswordsMatch(formData.password, formData.confirmPassword)) {
-    console.log("Password do not match"); // DEBUG
-    return {
-      statusCode: 401,
-      status: "NOT OK",
-      message: "Password do not match.",
-    };
+  const parsed = updatePasswordFormSchema.safeParse(formData);
+  if (!parsed.success) {
+    return invalidInput(parsed.error.issues[0]?.message);
   }
-  if (!validatePassword) {
-    console.log("Password pattern not valid"); // DEBUG
-    return {
-      statusCode: 401,
-      status: "NOT OK",
-      message: "Invalid password.",
-    };
+  const { password, confirmPassword } = parsed.data;
+  if (!checkIfPasswordsMatch(password, confirmPassword)) {
+    return invalidInput("Passwords do not match.");
   }
 
   try {
-    const supabase = createClient();
+    const supabase = await createClient();
 
-    const { data, error } = await supabase.auth.updateUser({
-      password: formData.password,
-    });
-
+    const { error } = await supabase.auth.updateUser({ password });
     if (error) {
-      console.log("Some error occured while update user password"); // DEBUG
+      console.error("Supabase update password error: ", error.message);
       return {
         statusCode: 402,
         status: "NOT OK",
         message: "Couldn't update password. TRY AGAIN!",
       };
     }
-    console.log("Update user req data : ", data); // DEBUG
   } catch (error) {
-    console.log("Error: ", error); // DEBUG
-    return {
-      statusCode: 500,
-      status: "NOT OK",
-      message: "Internal server error",
-    };
+    return serverError(error);
   }
 
   return {
