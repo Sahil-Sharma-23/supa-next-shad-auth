@@ -6,10 +6,10 @@ export const SignupFormSchema = z.object({
   email: z.string().email({ message: "Invalid email address" }),
   password: z
     .string()
-    .min(6, { message: "Password should be more than 6 characters..." }),
+    .min(6, { message: "Password must be at least 6 characters..." }),
   confirmPassword: z
     .string()
-    .min(6, { message: "Password should be more than 6 characters..." }),
+    .min(6, { message: "Password must be at least 6 characters..." }),
 });
 
 export type SignupFormType = z.infer<typeof SignupFormSchema>;
@@ -24,10 +24,10 @@ export type LoginFormType = z.infer<typeof loginFormSchema>;
 export const updatePasswordFormSchema = z.object({
   password: z
     .string()
-    .min(6, { message: "Password should be more than 6 characters..." }),
+    .min(6, { message: "Password must be at least 6 characters..." }),
   confirmPassword: z
     .string()
-    .min(6, { message: "Password should be more than 6 characters..." }),
+    .min(6, { message: "Password must be at least 6 characters..." }),
 });
 
 export type UpdatePasswordFormType = z.infer<typeof updatePasswordFormSchema>;

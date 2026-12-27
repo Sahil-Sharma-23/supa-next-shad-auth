@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { GoogleLogo } from "@/components/Icons";
 import SignupForm from "@/components/auth/SignupForm";
 
-export default function SingUpPage() {
+export default function SignUpPage() {
   return (
     <div className="w-full lg:grid lg:grid-cols-8 min-h-screen">
       <div className="flex items-center justify-center py-12 col-span-5">
@@ -20,7 +20,7 @@ export default function SingUpPage() {
           </div>
           <Button variant={"outline"} className="space-x-2">
             <GoogleLogo />
-            <span>Continue with google</span>
+            <span>Continue with Google</span>
           </Button>
           <Separator />
 
@@ -37,14 +37,14 @@ export default function SingUpPage() {
             <p>
               By Signing up, you agree to our&nbsp;
               <Link
-                href={"/public/terms-of-use"}
+                href={"/terms-of-use"}
                 className="underline duration-300 transition-all hover:text-muted-foreground"
               >
                 Terms of Use
               </Link>
               &nbsp;and&nbsp;
               <Link
-                href={"/public/privacy-policy"}
+                href={"/privacy-policy"}
                 className="underline duration-300 transition-all hover:text-muted-foreground"
               >
                 Privacy Policy

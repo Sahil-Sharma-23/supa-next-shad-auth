@@ -34,7 +34,7 @@ export default function LoginPage() {
           <Separator />
           <LoginForm />
           <div className="text-center text-sm">
-            Already have an account?&nbsp;
+            Don&apos;t have an account?&nbsp;
             <Link
               href="/auth/signup"
               className="hover:text-muted-foreground hover:underline duration-300 transition-all"
